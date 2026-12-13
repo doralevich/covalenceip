@@ -1,6 +1,7 @@
 "use server";
 
 import { site } from "@/lib/site";
+import { mailFetch, mailKey } from "@/lib/mail-transport";
 
 export type ContactState = { status: "idle" | "sent" | "error"; message?: string };
 
@@ -29,10 +30,10 @@ export async function sendContact(
     };
   }
 
-  const apiKey = process.env.MANDRILL_API_KEY;
+  const apiKey = mailKey();
   const fromEmail = process.env.CONTACT_FROM_EMAIL;
   if (!apiKey || !fromEmail) {
-    console.error("contact form: MANDRILL_API_KEY or CONTACT_FROM_EMAIL is not set");
+    console.error("contact form: no mail transport (SMTP_* or MANDRILL_API_KEY) or CONTACT_FROM_EMAIL is not set");
     return {
       status: "error",
       message: `Sorry, the form isn't working right now. Please email ${site.email}.`,
@@ -49,7 +50,7 @@ export async function sendContact(
   // HTTP status alone isn't enough.
   let result: unknown;
   try {
-    const res = await fetch("https://mandrillapp.com/api/1.0/messages/send.json", {
+    const res = await mailFetch("https://mandrillapp.com/api/1.0/messages/send.json", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
